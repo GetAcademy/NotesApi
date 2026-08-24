@@ -1,34 +1,39 @@
+using NotesApi.Repositories;
+using NotesApi.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var connectionString = builder.Configuration
+    .GetConnectionString("NotesDatabase")
+    ?? throw new InvalidOperationException(
+        "Connection string 'NotesDatabase' was not found.");
+
+builder.Services.AddScoped<INoteRepository>(
+    _ => new SqlNoteRepository(connectionString));
+builder.Services.AddScoped<INoteService, NoteService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.MapGet(
+    "/notes",
+    async (INoteService service) =>
+    {
+        var notes = await service.GetAllAsync();
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-});
+        return Results.Ok(notes);
+    });
+
+app.MapGet(
+    "/notes/{id:int}",
+    async (int id, INoteService service) =>
+    {
+        var note = await service.FindAsync(id);
+
+        return note is null
+            ? Results.NotFound()
+            : Results.Ok(note);
+    });
 
 app.Run();
-
-internal record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
