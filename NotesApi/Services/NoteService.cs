@@ -3,7 +3,7 @@ using NotesApi.Repositories;
 
 namespace NotesApi.Services;
 
-public class NoteService : INoteService
+public class NoteService 
 {
     private readonly INoteRepository _repository;
 

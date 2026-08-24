@@ -27,7 +27,6 @@ public class SqlNoteRepository : INoteRepository
             """;
 
         await using var connection = new SqlConnection(_connectionString);
-
         return await connection.QueryAsync<Note>(sql);
     }
 
@@ -46,9 +45,6 @@ public class SqlNoteRepository : INoteRepository
             """;
 
         await using var connection = new SqlConnection(_connectionString);
-
-        return await connection.QuerySingleOrDefaultAsync<Note>(
-            sql,
-            new { Id = id });
+        return await connection.QuerySingleOrDefaultAsync<Note>(sql, new { Id = id });
     }
 }
